@@ -7,26 +7,22 @@ let selected = [];   // arquétipos escolhidos pro próximo side
 let showAllMeta = false;
 const META_TOP = 20;
 
-// Meta Pauper — MTGGoldfish (página "full", consultada em 30/10/2026)
-const META = [
-  ['Mono Red Madness', 13.2], ['Blue Terror', 7.7], ['Dimir Faeries', 6.2], ['Tron', 5.7], ['Elves', 5.4],
-  ['Grixis Affinity', 4.7], ['Bogles', 4.3], ['Spy Combo', 4.2], ['Mono Red Rally', 3.9], ['Ruby Storm', 3.3],
-  ['Grixis Control', 3.1], ['Esper Affinity', 2.9], ['Jund Wildfire', 2.5], ['Dimir Control', 2.0], ['Golgari Gardens', 2.0],
-  ['Turbo Fog', 1.8], ['Familiars', 1.7], ['White Aggro', 1.7], ['Dimir Affinity', 1.7], ['Mono-Blue Faeries', 1.7],
-  ['Esper Ephemerate', 1.6], ['Boros Moxite', 1.5], ['Gruul Ponza', 1.4], ['Rakdos Madness', 1.4], ['Jeskai Ephemerate', 1.3],
-  ['Mono-White Aggro', 1.1], ['Black Sacrifice', 1.0], ['Snacker Gates', 0.9], ['Mardu Synthesizer', 0.8], ['Cycle Storm', 0.7],
-  ['Food Gardens', 0.6], ['Glintblade', 0.6], ['Gruul Ramp', 0.6], ['Inside Out Combo', 0.5], ['Dredge', 0.5],
-  ['Ephemerate Tron', 0.5], ['Boros Synthesizer', 0.5], ['4c Affinity', 0.4], ['Izzet Terror', 0.4], ['Burn', 0.4],
-  ['Poison Storm', 0.3], ['Dimir Terror', 0.3], ['Infect', 0.2], ['Azorius Gates', 0.2], ['Grixis Faeries', 0.2],
-  ['Walls Combo', 0.2], ['Devotion', 0.2], ['Boros Bully', 0.2], ['Azorius Faeries', 0.1], ['Mono-White Heroic', 0.1],
-  ['Slivers', 0.1], ['Jeskai Affinity', 0.1], ['Mono Red Pingers', 0.1], ['4c Pestilence', 0.1], ['Selesnya Gates', 0.1],
-  ['Esper Faeries', 0.1], ['Azorius Affinity', 0.1], ['Kiln Fiend', 0.1], ['Goblins', 0.1], ['Mono-Black', 0.1],
-].map(([name, pct]) => ({ name, pct }));
-const metaPct = name => (META.find(m => m.name.toLowerCase() === name.toLowerCase()) || {}).pct;
+// Meta por formato vem de meta.js (FORMATS). Cada deck guarda o próprio formato.
+const fmtOf = d => FORMATS.find(f => f.id === (d && d.format)) || FORMATS.find(f => f.id === 'pauper');
+const metaOf = d => fmtOf(d).list;
+const metaPct = (name, d = deck()) => (metaOf(d).find(m => m.name.toLowerCase() === name.toLowerCase()) || {}).pct;
+
+// Tracking: os eventos vão pro Google Analytics (cloud.js) só depois do consentimento; até lá ficam na fila
+window.__tq = window.__tq || [];
+function track(name, params = {}) {
+  if (window.gaTrack) window.gaTrack(name, params);
+  else if (window.__tq.length < 50) window.__tq.push([name, params]);
+}
 const label = mu => mu.opps.length ? 'vs. ' + mu.opps.join(' / ') : 'Sem adversário';
 
 // Versões antigas guardavam um único "name" por partida
 function migrate(s) {
+  for (const d of s.decks) d.format = d.format || 'pauper'; // decks antigos eram todos de Pauper
   for (const d of s.decks) for (const mu of d.matchups) {
     if (!Array.isArray(mu.opps)) mu.opps = mu.name ? [mu.name.replace(/^vs\.?\s*/i, '')] : [];
     delete mu.name;
@@ -54,6 +50,7 @@ function refreshAll() {
     if (!d) { renderLibrary(); show('library'); return; }
     $('d-name').value = d.name;
     $('d-date').value = d.date;
+    $('d-format').innerHTML = fmtOptions(d.format);
     renderDeckList();
     renderMatchups();
   } else if ($('v-form').classList.contains('hidden')) {
@@ -130,9 +127,11 @@ function listToText(d) {
 }
 
 /* ---------- Navegação ---------- */
+const VIEW_TITLES = { library: 'Meus decks', form: 'Lista do deck', deck: 'Deck e sides' };
 function show(view) {
   for (const v of ['library', 'form', 'deck']) $('v-' + v).classList.toggle('hidden', v !== view);
   window.scrollTo(0, 0);
+  track('page_view', { page_title: VIEW_TITLES[view], page_location: location.origin + '/' + (view === 'library' ? '' : '#' + view) });
 }
 
 /* ---------- Biblioteca ---------- */
@@ -140,10 +139,11 @@ function renderLibrary() {
   const decks = [...state.decks].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt);
   $('deck-list').innerHTML = decks.length ? decks.map(d => {
     const done = d.matchups.filter(m => m.done).length;
+    const rev = d.matchups.filter(needsReview).length;
     return `<div class="card deckitem">
       <div class="info">
         <div class="name">${esc(d.name || 'Sem nome')}</div>
-        <div class="meta">${fmtDate(d.date)} · ${total(d.main)} + ${total(d.side)} cartas · ${d.matchups.length} partida${d.matchups.length === 1 ? '' : 's'}${d.matchups.length ? ` (${done} confirmada${done === 1 ? '' : 's'})` : ''}</div>
+        <div class="meta">${esc(fmtOf(d).id === 'other' ? 'Outro formato' : fmtOf(d).name)} · ${fmtDate(d.date)} · ${total(d.main)} + ${total(d.side)} cartas · ${d.matchups.length} partida${d.matchups.length === 1 ? '' : 's'}${d.matchups.length ? ` (${done} confirmada${done === 1 ? '' : 's'})` : ''}${rev ? ` · <span class="warn-txt">⚠ ${rev} pra revisar</span>` : ''}</div>
       </div>
       <button class="primary" data-act="open" data-id="${d.id}">Abrir</button>
       <button data-act="dup" data-id="${d.id}">Duplicar</button>
@@ -152,13 +152,21 @@ function renderLibrary() {
   }).join('') : `<div class="card empty">Nenhum deck ainda. Clique em <b>+ Novo deck</b> e cole a lista.</div>`;
 }
 
+const fmtOptions = sel => FORMATS.map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+// Formato sugerido pra um deck novo: o do deck mais recente
+const lastFormat = () => ([...state.decks].sort((a, b) => b.createdAt - a.createdAt)[0] || {}).format || 'pauper';
+
 function openForm(mode) {
   formMode = mode;
   const d = mode === 'edit' ? deck() : null;
   $('form-title').textContent = d ? 'Editar lista' : 'Novo deck';
   $('f-name').value = d ? d.name : '';
   $('f-date').value = d ? d.date : today();
+  $('f-format').innerHTML = fmtOptions(d ? d.format : lastFormat());
   $('f-list').value = d ? listToText(d) : '';
+  $('form-save').textContent = d ? 'Salvar nesta versão' : 'Salvar';
+  $('form-save-copy').classList.toggle('hidden', !d);
+  $('f-edit-hint').classList.toggle('hidden', !(d && d.matchups.length));
   updateFormPreview();
   show('form');
   (d ? $('f-list') : $('f-name')).focus();
@@ -167,22 +175,97 @@ function openForm(mode) {
 function updateFormPreview() {
   const p = parseList($('f-list').value);
   const t = $('f-list').value.trim();
-  $('f-preview').innerHTML = t
+  let html = t
     ? `Reconhecido: <b>${total(p.main)}</b> no main (${p.main.length} cartas diferentes) · <b>${total(p.side)}</b> no side (${p.side.length} diferentes)`
     : '';
+  const d = formMode === 'edit' ? deck() : null;
+  if (d && t) {
+    const ch = listChanges(d, p);
+    const fmt = (arr, zone) => arr.map(e => `<span class="${e.now > e.old ? 'add' : 'rem'}">${e.now > e.old ? '+' : '−'}${Math.abs(e.now - e.old)} ${esc(e.name)} <small>(${zone})</small></span>`);
+    const items = [...fmt(ch.main, 'main'), ...fmt(ch.side, 'side')];
+    const affected = d.matchups.filter(mu => reviewReasons(mu, ch).length).length;
+    html += items.length
+      ? `<div class="diff">Mudanças: ${items.join(' ')}</div>` +
+        (d.matchups.length ? `<div class="diff-note">${affected ? `⚠ ${affected} de ${d.matchups.length} side${d.matchups.length === 1 ? '' : 's'} ${affected === 1 ? 'vai ficar marcado' : 'vão ficar marcados'} pra revisar.` : 'Nenhum side salvo é afetado.'}</div>` : '')
+      : '<div class="diff muted">Nenhuma carta mudou.</div>';
+  }
+  $('f-preview').innerHTML = html;
 }
 
-function saveForm() {
+/* ---------- Mudança de lista → o que revisar nos sides ---------- */
+function diffZone(oldArr, newArr) {
+  const m = new Map();
+  for (const c of oldArr) m.set(c.name.toLowerCase(), { name: c.name, old: c.qty, now: 0 });
+  for (const c of newArr) {
+    const k = c.name.toLowerCase(), e = m.get(k) || { name: c.name, old: 0, now: 0 };
+    e.now = c.qty; e.name = c.name; m.set(k, e);
+  }
+  return [...m.values()].filter(e => e.old !== e.now);
+}
+const listChanges = (oldD, p) => ({ main: diffZone(oldD.main, p.main), side: diffZone(oldD.side, p.side) });
+const qtyIn = (obj, name) => { const k = Object.keys(obj).find(n => n.toLowerCase() === name.toLowerCase()); return k ? obj[k] : 0; };
+
+// Por que este side precisa de revisão depois da troca de lista
+function reviewReasons(mu, ch) {
+  const r = [];
+  const zone = (arr, obj, verb, label) => {
+    for (const e of arr) {
+      const chosen = qtyIn(obj, e.name);
+      if (chosen && e.now < chosen) r.push(e.now ? `${e.name}: ${verb} ${chosen}, agora o ${label} só tem ${e.now}` : `${e.name} saiu da lista (${verb} ${chosen})`);
+      else if (e.now > e.old) r.push(`Nova no ${label}: ${e.now - e.old} ${e.name} — vale ${label === 'side' ? 'colocar' : 'tirar'} aqui?`);
+    }
+  };
+  zone(ch.side, mu.ins, 'entrava', 'side');
+  zone(ch.main, mu.outs, 'saía', 'main');
+  return r;
+}
+const needsReview = mu => Array.isArray(mu.review) && mu.review.length > 0;
+
+// Ajusta os nomes (maiúsculas) e as quantidades dos sides à lista nova e marca o que precisa de revisão
+function applyListToMatchups(matchups, ch, d) {
+  let flagged = 0;
+  for (const mu of matchups) {
+    const reasons = reviewReasons(mu, ch);
+    const fix = (obj, arr) => {
+      const out = {};
+      for (const c of arr) { const v = Math.min(qtyIn(obj, c.name), c.qty); if (v) out[c.name] = v; }
+      return out;
+    };
+    mu.ins = fix(mu.ins, d.side);
+    mu.outs = fix(mu.outs, d.main);
+    if (reasons.length) {
+      mu.review = [...new Set([...(mu.review || []), ...reasons])];
+      flagged++;
+    }
+  }
+  return flagged;
+}
+
+function saveForm(asCopy) {
   const p = parseList($('f-list').value);
   if (!p.main.length) { alert('Não reconheci nenhuma carta. Use o formato "4 Nome da Carta" por linha.'); return; }
-  const name = $('f-name').value.trim() || 'Deck sem nome';
+  let name = $('f-name').value.trim() || 'Deck sem nome';
   const date = $('f-date').value || today();
+  const format = $('f-format').value;
   if (formMode === 'edit') {
-    Object.assign(deck(), { name, date, main: p.main, side: p.side });
+    const d = deck();
+    const ch = listChanges(d, p);
+    const target = asCopy ? JSON.parse(JSON.stringify(d)) : d;
+    if (asCopy) {
+      if (name === d.name) name = `${d.name} (nova versão)`;
+      Object.assign(target, { id: uid(), createdAt: Date.now() });
+      target.matchups.forEach(m => m.id = uid());
+      state.decks.push(target);
+      currentId = target.id;
+    }
+    Object.assign(target, { name, date, format, main: p.main, side: p.side });
+    const flagged = applyListToMatchups(target.matchups, ch, target);
+    track('deck_list_edit', { mode: asCopy ? 'copy' : 'same', format, cards_changed: ch.main.length + ch.side.length, sides_flagged: flagged, sides_total: target.matchups.length });
   } else {
-    const d = { id: uid(), name, date, createdAt: Date.now(), main: p.main, side: p.side, matchups: [] };
+    const d = { id: uid(), name, date, format, createdAt: Date.now(), main: p.main, side: p.side, matchups: [] };
     state.decks.push(d);
     currentId = d.id;
+    track('deck_create', { format, main_count: total(p.main), side_count: total(p.side), deck_number: state.decks.length });
   }
   save();
   openDeck(currentId);
@@ -196,6 +279,7 @@ function duplicateDeck(id) {
   copy.createdAt = Date.now();
   copy.matchups.forEach(m => m.id = uid());
   state.decks.push(copy);
+  track('deck_duplicate', { format: copy.format, sides_total: copy.matchups.length });
   save();
   openDeck(copy.id);
 }
@@ -208,9 +292,10 @@ function openDeck(id) {
   const d = deck();
   $('d-name').value = d.name;
   $('d-date').value = d.date;
+  $('d-format').innerHTML = fmtOptions(d.format);
+  showAllMeta = false;
   renderDeckList();
   renderMatchups();
-  renderPicker();
   show('deck');
 }
 
@@ -239,6 +324,7 @@ function renderPicker() {
   const d = deck();
   const usedBy = name => d.matchups.find(m => m.opps.some(o => o.toLowerCase() === name.toLowerCase()));
   const isSel = name => selected.some(o => o.toLowerCase() === name.toLowerCase());
+  const META = metaOf(d);
   const shown = showAllMeta ? META : META.slice(0, META_TOP);
   // seleções fora da lista visível (personalizadas ou do fim do meta) continuam aparecendo
   const extra = selected.filter(n => !shown.some(m => m.name.toLowerCase() === n.toLowerCase()));
@@ -256,16 +342,21 @@ function renderPicker() {
   $('add-mu').disabled = $('clear-sel').disabled = !selected.length;
   $('add-mu').textContent = selected.length > 1 ? `Criar side p/ ${selected.length} arquétipos` : 'Criar side';
   $('meta-dl').innerHTML = META.map(m => `<option value="${esc(m.name)}">`).join('');
-  // cobertura: % do meta com side confirmado
-  const covered = new Set(d.matchups.filter(m => m.done).flatMap(m => m.opps.map(o => o.toLowerCase())));
+  const f = fmtOf(d);
+  $('meta-label').textContent = META.length
+    ? `Escolha um ou mais arquétipos pra montar um side · meta ${f.name} (MTGGoldfish, ${META_UPDATED})`
+    : 'Digite o nome dos arquétipos que você espera enfrentar';
+  $('toggle-all-meta').classList.toggle('hidden', META.length <= META_TOP);
+  // cobertura: % do meta com side confirmado e sem revisão pendente
+  const covered = new Set(d.matchups.filter(m => m.done && !needsReview(m)).flatMap(m => m.opps.map(o => o.toLowerCase())));
   const cov = META.filter(m => covered.has(m.name.toLowerCase())).reduce((n, m) => n + m.pct, 0);
-  $('coverage').textContent = `Meta coberto: ${cov.toFixed(1)}%`;
+  $('coverage').textContent = META.length ? `Meta coberto: ${cov.toFixed(1)}%` : '';
 }
 
 function toggleSel(name) {
   name = name.trim();
   if (!name) return;
-  const known = META.find(m => m.name.toLowerCase() === name.toLowerCase());
+  const known = metaOf(deck()).find(m => m.name.toLowerCase() === name.toLowerCase());
   if (known) name = known.name;
   const i = selected.findIndex(o => o.toLowerCase() === name.toLowerCase());
   if (i >= 0) selected.splice(i, 1); else selected.push(name);
@@ -274,7 +365,11 @@ function toggleSel(name) {
 
 function renderMatchups() {
   const d = deck();
-  if ($('meta-chips')) renderPicker();
+  renderPicker();
+  const rev = d.matchups.filter(needsReview);
+  $('review-banner').classList.toggle('hidden', !rev.length);
+  if (rev.length) $('review-banner').innerHTML = `<span class="grow">⚠ A lista mudou: <b>${rev.length}</b> side${rev.length === 1 ? '' : 's'} precisa${rev.length === 1 ? '' : 'm'} de revisão (${rev.map(m => esc(label(m))).join(', ')}).</span>
+    <button class="primary" data-act="next-review">Revisar ${rev.length > 1 ? 'próximo' : ''}</button>`;
   if (!d.matchups.length) {
     $('mu-list').innerHTML = `<div class="card empty">Escolha um ou mais arquétipos acima e clique em <b>Criar side</b>.</div>`;
     return;
@@ -283,10 +378,10 @@ function renderMatchups() {
     const e = eff(mu, d);
     const nin = sumObj(e.ins), nout = sumObj(e.outs);
     const open = mu.id === openMuId;
-    const status = mu.done
+    const status = needsReview(mu) ? `<span class="badge warn">⚠ revisar</span>` : mu.done
       ? (nin !== nout ? `<span class="badge warn">✓ ${nin}≠${nout}</span>` : `<span class="badge ok">✓ salvo</span>`)
       : `<span class="badge draft">rascunho</span>`;
-    let html = `<div class="card mu" id="mu-${mu.id}">
+    let html = `<div class="card mu ${needsReview(mu) ? 'review' : ''}" id="mu-${mu.id}">
       <div class="mu-head" data-act="toggle-mu" data-id="${mu.id}">
         <span class="title">${esc(label(mu))}</span>
         <span class="delta"><span class="in">+${nin}</span> / <span class="out">−${nout}</span></span>
@@ -316,9 +411,11 @@ function renderMuBody(mu, d, e, nin, nout) {
     ? `<span class="muted small">Entram ${nin}, saem ${nout} — fechado em ${total(d.main)} cartas.</span>`
     : `<span class="small" style="color:var(--gold)">Entram ${nin}, saem ${nout} — o main fica com ${total(d.main) - nout + nin} cartas.</span>`;
   return `<div class="mu-body">
+    ${needsReview(mu) ? `<div class="reviewbox"><b>A lista do deck mudou — confira este side:</b><ul>${mu.review.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+      <span class="small">Ajuste o que precisar e clique em <b>Confirmar side</b> pra marcar como revisado.</span></div>` : ''}
     <div class="row">
       <div class="grow"><label class="field">Adversários com este side</label>
-        <div class="opps">${mu.opps.map((o, i) => `<span class="opp">${esc(o)}${metaPct(o) != null ? ` <span class="pct">${metaPct(o)}%</span>` : ''}<button data-act="rm-opp" data-id="${mu.id}" data-i="${i}" title="Remover">✕</button></span>`).join('')}
+        <div class="opps">${mu.opps.map((o, i) => `<span class="opp">${esc(o)}${metaPct(o, d) != null ? ` <span class="pct">${metaPct(o, d)}%</span>` : ''}<button data-act="rm-opp" data-id="${mu.id}" data-i="${i}" title="Remover">✕</button></span>`).join('')}
           <input type="text" list="meta-dl" data-field="add-opp" data-id="${mu.id}" placeholder="+ adicionar arquétipo"></div></div>
       ${others.length ? `<div><label class="field">Copiar side de</label>
         <select data-field="copy" data-id="${mu.id}" style="width:auto"><option value="">—</option>${others.map(o => `<option value="${o.id}">${esc(label(o))}</option>`).join('')}</select></div>` : ''}
@@ -350,6 +447,9 @@ function addMatchup() {
   if (inp.value.trim()) { toggleSel(inp.value); inp.value = ''; }
   if (!selected.length) { inp.focus(); return; }
   const mu = { id: uid(), opps: [...selected], ins: {}, outs: {}, notes: '', done: false };
+  const META = metaOf(deck());
+  track('matchup_create', { format: deck().format, archetypes: mu.opps.length, archetype: mu.opps[0].slice(0, 100),
+    custom: mu.opps.filter(o => !META.some(m => m.name === o)).length, meta_pct: +mu.opps.reduce((n, o) => n + (metaPct(o) || 0), 0).toFixed(1) });
   deck().matchups.push(mu);
   openMuId = mu.id;
   selected = [];
@@ -383,7 +483,7 @@ function renderSheet() {
     <div class="mus">${mus.map(m => {
       const e = eff(m, d);
       return `<div class="pmu">
-        <h3>${esc(label(m))}</h3>
+        <h3>${esc(label(m))}${needsReview(m) ? ' <span class="rv">revisar</span>' : !m.done ? ' <span class="rv">rascunho</span>' : ''}</h3>
         <div class="io">
           <div class="in"><div class="lbl">ENTRA +${sumObj(e.ins)}</div>${io(e.ins)}</div>
           <div class="out"><div class="lbl">SAI −${sumObj(e.outs)}</div>${io(e.outs)}</div>
@@ -402,7 +502,8 @@ document.addEventListener('click', ev => {
 
   switch (act) {
     case 'new-deck': openForm('new'); break;
-    case 'form-save': saveForm(); break;
+    case 'form-save': saveForm(false); break;
+    case 'form-save-copy': saveForm(true); break;
     case 'form-cancel': formMode === 'edit' ? openDeck(currentId) : (renderLibrary(), show('library')); break;
     case 'open': openDeck(id); break;
     case 'dup': duplicateDeck(id); break;
@@ -410,6 +511,7 @@ document.addEventListener('click', ev => {
     case 'del-deck': {
       const d = state.decks.find(x => x.id === id);
       if (confirm(`Excluir "${d.name}" (${fmtDate(d.date)}) e todas as partidas?`)) {
+        track('deck_delete', { format: d.format, sides_total: d.matchups.length });
         state.decks = state.decks.filter(x => x.id !== id); save(); renderLibrary();
       }
       break;
@@ -419,7 +521,17 @@ document.addEventListener('click', ev => {
     case 'add-mu': addMatchup(); break;
     case 'sel-meta': toggleSel(el.dataset.name); break;
     case 'clear-sel': selected = []; renderPicker(); break;
-    case 'toggle-all-meta': showAllMeta = !showAllMeta; renderPicker(); break;
+    case 'toggle-all-meta':
+      showAllMeta = !showAllMeta; renderPicker();
+      if (showAllMeta) track('meta_show_all', { format: deck().format });
+      break;
+    case 'next-review': {
+      const mu = deck().matchups.find(needsReview);
+      if (!mu) return;
+      openMuId = mu.id; renderMatchups();
+      $('mu-' + mu.id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      break;
+    }
     case 'rm-opp': {
       const mu = findMu(id);
       mu.opps.splice(+el.dataset.i, 1);
@@ -451,8 +563,10 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'confirm-mu': {
-      const mu = findMu(id);
-      mu.done = true; openMuId = null;
+      const mu = findMu(id), d = deck(), e = eff(mu, d);
+      track('matchup_confirm', { format: d.format, archetypes: mu.opps.length, cards_in: sumObj(e.ins), cards_out: sumObj(e.outs),
+        balanced: sumObj(e.ins) === sumObj(e.outs) ? 'yes' : 'no', was_review: needsReview(mu) ? 'yes' : 'no', has_notes: mu.notes ? 'yes' : 'no' });
+      mu.done = true; delete mu.review; openMuId = null;
       save(); renderMatchups();
       break;
     }
@@ -471,14 +585,23 @@ document.addEventListener('click', ev => {
     case 'del-mu': {
       const mu = findMu(id);
       if (confirm(`Excluir o side "${label(mu)}"?`)) {
+        track('matchup_delete', { format: deck().format });
         deck().matchups = deck().matchups.filter(m => m.id !== id); openMuId = null;
         save(); renderMatchups();
       }
       break;
     }
 
-    case 'print': renderSheet(); $('preview').classList.remove('hidden'); break;
-    case 'do-print': window.print(); break;
+    case 'print': {
+      const d = deck();
+      renderSheet(); $('preview').classList.remove('hidden');
+      track('print_preview', { format: d.format, sides_total: d.matchups.length, sides_done: d.matchups.filter(m => m.done).length });
+      break;
+    }
+    case 'do-print':
+      track('print', { format: deck().format, with_list: $('p-list').checked ? 'yes' : 'no', with_drafts: $('p-drafts').checked ? 'yes' : 'no' });
+      window.print();
+      break;
     case 'close-preview': $('preview').classList.add('hidden'); break;
 
     case 'export': {
@@ -487,6 +610,7 @@ document.addEventListener('click', ev => {
       a.href = URL.createObjectURL(blob);
       a.download = `side-builder-backup-${today()}.json`;
       a.click();
+      track('backup_export', { decks: state.decks.length });
       URL.revokeObjectURL(a.href);
       break;
     }
@@ -494,6 +618,11 @@ document.addEventListener('click', ev => {
     case 'login': window.cloudLogin && window.cloudLogin(); break;
     case 'logout': window.cloudLogout && window.cloudLogout(); break;
     case 'delete-account': window.cloudDeleteAccount && window.cloudDeleteAccount(); break;
+    case 'feedback-open': openFeedback(); break;
+    case 'feedback-close': $('feedback').classList.add('hidden'); break;
+    case 'feedback-send': sendFeedback(); break;
+    case 'consent-yes': case 'consent-no': setConsent(act === 'consent-yes' ? 'yes' : 'no'); break;
+    case 'consent-open': $('consent').classList.remove('hidden'); break;
   }
 });
 
@@ -515,6 +644,11 @@ document.addEventListener('change', ev => {
   }
   if (t.dataset.field === 'add-opp' && t.value.trim()) addOpp(t);
   if (t.id === 'p-list' || t.id === 'p-drafts') renderSheet();
+  if (t.id === 'd-format') {
+    deck().format = t.value; selected = []; showAllMeta = false;
+    track('format_change', { format: t.value });
+    save(); renderMatchups();
+  }
   if (t.id === 'import-file' && t.files[0]) {
     t.files[0].text().then(txt => {
       const s = JSON.parse(txt);
@@ -523,6 +657,7 @@ document.addEventListener('change', ev => {
       const ids = new Set(state.decks.map(d => d.id));
       const novos = s.decks.filter(d => !ids.has(d.id));
       state.decks.push(...novos);
+      track('backup_import', { decks: novos.length });
       save(); renderLibrary();
       alert(`${novos.length} deck(s) importado(s).` + (s.decks.length > novos.length ? ` ${s.decks.length - novos.length} já existiam e foram mantidos.` : ''));
     }).catch(() => alert('Arquivo de backup inválido.')).finally(() => t.value = '');
@@ -532,7 +667,7 @@ document.addEventListener('change', ev => {
 function addOpp(input) {
   const mu = findMu(input.dataset.id);
   let name = input.value.trim();
-  const known = META.find(m => m.name.toLowerCase() === name.toLowerCase());
+  const known = metaOf(deck()).find(m => m.name.toLowerCase() === name.toLowerCase());
   if (known) name = known.name;
   if (!mu.opps.some(o => o.toLowerCase() === name.toLowerCase())) mu.opps.push(name);
   input.value = '';
@@ -547,6 +682,47 @@ $('mu-new').addEventListener('keydown', ev => {
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.field === 'add-opp' && ev.target.value.trim()) addOpp(ev.target);
 });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') $('preview').classList.add('hidden'); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { $('preview').classList.add('hidden'); $('feedback').classList.add('hidden'); } });
+
+/* ---------- Feedback (vai por e-mail via Google Apps Script) ---------- */
+const FEEDBACK_URL = '';
+function openFeedback() {
+  $('fb-msg').value = ''; $('fb-status').textContent = ''; $('fb-send').disabled = false;
+  if (!$('fb-email').value && window.cloudUserEmail) $('fb-email').value = window.cloudUserEmail();
+  $('feedback').classList.remove('hidden');
+  $('fb-msg').focus();
+  track('feedback_open');
+}
+async function sendFeedback() {
+  const msg = $('fb-msg').value.trim(), email = $('fb-email').value.trim(), type = $('fb-type').value;
+  if (msg.length < 5) { $('fb-status').textContent = 'Escreve um pouquinho mais 🙂'; return; }
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('fb-status').textContent = 'Confere o e-mail (ou deixe em branco).'; return; }
+  if ($('fb-hp').value) { $('feedback').classList.add('hidden'); return; } // robô preencheu o campo escondido
+  $('fb-send').disabled = true; $('fb-status').textContent = 'Enviando…';
+  const d = deck();
+  try {
+    if (!FEEDBACK_URL) throw new Error('sem endpoint');
+    // no-cors: o Apps Script não devolve CORS, então a resposta é opaca; erro de rede ainda cai no catch
+    await fetch(FEEDBACK_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ type, message: msg.slice(0, 5000), email: email.slice(0, 200), format: d ? d.format : '', page: location.href.slice(0, 200), ua: navigator.userAgent.slice(0, 200) }) });
+    track('feedback_submit', { type, has_email: email ? 'yes' : 'no' });
+    $('fb-status').textContent = 'Valeu! Recebemos seu feedback.';
+    setTimeout(() => $('feedback').classList.add('hidden'), 1800);
+  } catch (e) {
+    $('fb-send').disabled = false;
+    $('fb-status').innerHTML = 'Não consegui enviar agora. Tente de novo ou escreva para <a href="mailto:contato@mananopano.com">contato@mananopano.com</a>.';
+  }
+}
+
+/* ---------- Consentimento de métricas (LGPD) ---------- */
+const CONSENT_KEY = 'sidebuilder.consent';
+const getConsent = () => { try { return localStorage.getItem(CONSENT_KEY); } catch (e) { return null; } };
+function setConsent(v) {
+  try { localStorage.setItem(CONSENT_KEY, v); } catch (e) {}
+  $('consent').classList.add('hidden');
+  window.dispatchEvent(new CustomEvent('sb-consent', { detail: v }));
+}
+if (!getConsent()) $('consent').classList.remove('hidden');
 
 renderLibrary();
+track('page_view', { page_title: VIEW_TITLES.library, page_location: location.origin + '/' });

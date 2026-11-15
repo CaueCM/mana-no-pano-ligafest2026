@@ -1,0 +1,66 @@
+/* Meta de cada formato — MTGGoldfish, páginas "metagame/<formato>/full", consultadas em 14/11/2026.
+   Pra atualizar: troque a lista do formato (nome do arquétipo, % do meta) e a data em META_UPDATED.
+   A ordem dos formatos segue o quanto cada um é jogado (mais jogado primeiro). */
+const META_UPDATED = 'nov/2026';
+const FORMATS = [
+  { id: 'standard', name: 'Standard', list: [
+    ['Mono-Green Landfall', 11.7], ['Dimir Midrange', 9.9], ['Jund Sacrifice', 9.2], ['Dimir Reanimator', 8.0], ['Lifegain', 7.4],
+    ['Izzet Spellementals', 5.6], ['Azorius Control', 5.3], ['4c Control', 4.2], ['Jeskai Artifacts', 4.1], ['Boros Dwarves', 3.4],
+    ['Azorius Momo', 3.4], ['Boros Dragons', 3.2], ['Selesnya Landfall', 2.3], ['Izzet Prowess', 2.2], ['Dimir Control', 2.0],
+    ['Rakdos Lizards', 1.6], ['Mono-Black Aggro', 1.5], ['Boros Momo', 1.2], ['Jeskai Control', 1.0], ['Dimir Excruciator', 1.0],
+    ['4c Reanimator', 0.9], ['Mardu Discard', 0.8], ['Mono-Red Aggro', 0.6], ['Grixis Reanimator', 0.5], ['4c Kona', 0.4],
+    ['Boros Tokens', 0.4], ['Izzet Maestro', 0.4], ['Selesnya Aggro', 0.4], ['Temur Prowess', 0.4], ['Golgari Midrange', 0.3],
+    ['Bant Airbending Combo', 0.3], ['Sultai Reanimator', 0.3], ['Izzet Leyline Aggro', 0.3], ['Gruul Delirium', 0.2], ['Simic Landfall', 0.2],
+    ['Sultai Control', 0.2], ['Izzet Looting', 0.2], ['Azorius Enchantments', 0.2], ['Selesnya Gearhulk', 0.2], ['Rakdos Discard', 0.2],
+  ] },
+  { id: 'modern', name: 'Modern', list: [
+    ['Eldrazi Ramp', 11.9], ['Affinity', 7.7], ['Amulet Titan', 5.9], ['Boros Energy', 5.7], ['Izzet Prowess', 5.3],
+    ['Rakdos Midrange', 5.0], ['Domain Zoo', 4.2], ['Ruby Storm', 3.9], ['Living End', 3.9], ['Eldrazi Tron', 3.5],
+    ['Jeskai Energy', 3.4], ['Esper Blink', 3.3], ['Eldrazi', 2.7], ["Goryo's Vengeance", 2.6], ['Neobrand', 2.2],
+    ['Dimir Midrange', 2.1], ['Azorius Control', 1.9], ['Tron', 1.7], ['Mono-Black Midrange', 1.5], ['Grixis Reanimator', 1.4],
+    ['Yawgmoth', 1.4], ['Belcher', 1.4], ['Basking Broodscale Combo', 1.2], ['Boros Burn', 1.1], ['Esper Reanimator', 1.0],
+    ['Temur Prowess', 0.9], ['Dimir Murktide', 0.9], ['Indomitable Creativity', 0.8], ['Selesnya Midrange', 0.6], ['Izzet Murktide', 0.6],
+    ["Death's Shadow", 0.5], ['Boros Ponza', 0.5], ['4c Hollow One', 0.4], ['Hammer Time', 0.4], ['Through the Breach', 0.4],
+    ['Grixis Control', 0.4], ['The Rock', 0.4], ['Mono-Green Eldrazi', 0.4], ['Sam Combo', 0.4],
+  ] },
+  { id: 'pioneer', name: 'Pioneer', list: [
+    ['Golgari Midrange', 21.5], ['Nykthos Ramp', 10.1], ['Mono-Red Prowess', 6.0], ['Selesnya Company', 5.0], ['Izzet Prowess', 4.9],
+    ['Izzet Aggro', 4.7], ['Jund Sacrifice', 4.5], ['Azorius Control', 4.3], ['Abzan Greasefang', 4.3], ['Izzet Phoenix', 3.7],
+    ['Orzhov Midrange', 2.6], ['Temur Lessons', 1.9], ['Mono-Red Aggro', 1.7], ['Mono-White Humans', 1.5], ['Dimir Midrange', 1.5],
+    ['Grixis Transmogrify', 1.3], ['Boros Convoke', 1.1], ['4c Lessons', 1.1], ['Izzet Lessons', 0.9], ['Boros Prowess', 0.9],
+    ['Dimir Aggro', 0.9], ['Jeskai Lessons', 0.9], ['Boros Aggro', 0.9], ['Temur Indomitable Creativity', 0.8], ['Mono-Black Discard', 0.8],
+    ['Jund Artifact Sacrifice', 0.6], ['4c Scapeshift', 0.6], ['Mono-Black Midrange', 0.6], ['5c Scapeshift', 0.6], ['Boros Heroic', 0.6],
+    ['Sultai Scapeshift', 0.6], ['5c Enigmatic Fires', 0.4], ['Jund Food', 0.4], ['Gruul Prowess', 0.4], ['Rakdos Midrange', 0.4],
+    ['Mono-Blue Spirits', 0.4], ['Bant Scapeshift', 0.4], ['Mono-White Legends', 0.4], ['5c Enigmatic Incarnation', 0.4], ['5c Rona Combo', 0.4],
+  ] },
+  { id: 'pauper', name: 'Pauper', list: [
+    ['Mono Red Madness', 14.6], ['Blue Terror', 8.2], ['Dimir Faeries', 7.4], ['Tron', 5.5], ['Ruby Storm', 4.9],
+    ['Spy Combo', 4.6], ['Bogles', 4.6], ['Elves', 4.2], ['Grixis Affinity', 4.1], ['Mono Red Rally', 3.8],
+    ['Esper Affinity', 2.8], ['Boros Moxite', 2.6], ['Grixis Control', 2.4], ['Jund Wildfire', 2.1], ['Dimir Control', 2.1],
+    ['Golgari Gardens', 1.9], ['Turbo Fog', 1.7], ['Rakdos Madness', 1.6], ['Ephemerate Tron', 1.5], ['Mono-Blue Faeries', 1.4],
+    ['Snacker Gates', 1.3], ['Familiars', 1.2], ['Gruul Ponza', 1.2], ['Black Sacrifice', 1.1], ['Jeskai Ephemerate', 1.0],
+    ['White Aggro', 0.9], ['Food Gardens', 0.9], ['Inside Out Combo', 0.8], ['Dimir Affinity', 0.6], ['Mono-White Aggro', 0.6],
+    ['Izzet Terror', 0.6], ['Dredge', 0.6], ['Gruul Ramp', 0.6], ['Boros Synthesizer', 0.5], ['Azorius Gates', 0.5],
+    ['Esper Ephemerate', 0.5], ['Cycle Storm', 0.5], ['Mardu Synthesizer', 0.4], ['Burn', 0.4], ['4c Affinity', 0.4], ['Dimir Terror', 0.3],
+  ] },
+  { id: 'legacy', name: 'Legacy', list: [
+    ['Izzet Delver', 6.6], ['Hogaak Tempo', 6.5], ['Dimir Tempo', 5.9], ['Doomsday', 5.1], ['Boros Energy', 4.9],
+    ['Lands', 4.8], ['Beanstalk Control', 4.8], ['Aluren', 4.8], ['Sneak and Show', 4.5], ['Eldrazi', 4.0],
+    ['Mystic Forge Combo', 3.6], ['Sewer-Cam Combo', 3.6], ['Death and Taxes', 3.5], ['Rakdos Reanimator', 2.4], ['Tron', 2.1],
+    ['The EPIC Storm', 2.0], ['Elves', 1.8], ['Mardu Energy', 1.7], ['Jeskai Control', 1.6], ['Azorius Tempo', 1.4],
+    ['Omni-Tell', 1.2], ['Red Stompy', 1.2], ['Jeskai Tempo', 1.1], ['LED Dredge', 1.1], ['Cephalid Breakfast', 0.9],
+    ['Selesnya Depths', 0.8], ['Painter', 0.7], ['Creative Technique', 0.7], ['Stiflenought', 0.6], ['Naya Initiative', 0.6],
+    ['Affinity Stompy', 0.6], ['Saga Storm', 0.6], ['Cradle Control', 0.6], ['Esper Control', 0.5], ['Maverick', 0.5],
+    ['Oops! All Spells', 0.5], ['Hogaak Moonshadow', 0.5], ['Goblins', 0.4], ['Azorius Control', 0.4],
+  ] },
+  { id: 'vintage', name: 'Vintage', list: [
+    ['Esper Lurrus Control', 14.0], ['Jewel Shops', 10.1], ['Mono-White Initiative', 9.5], ['Lurrus PO', 7.2], ['Oath of Druids', 7.1],
+    ['Raker Shops', 6.8], ['Dredge', 6.3], ['Dimir Lurrus Control', 5.6], ['Counter Vine', 4.7], ['Lurrus Breach', 4.6],
+    ['Paradoxical Outcome', 3.0], ['Doomsday', 2.7], ['Scam', 2.6], ['Blue Tinker', 2.3], ['Jeskai Lurrus', 2.2],
+    ['Sphere Shops', 2.1], ['Lurrus DRS', 1.8], ['Beseech Storm', 1.1], ['Red Prison', 1.0], ['Sultai Psychic Frog', 0.9],
+    ['Goblins', 0.5], ['Dimir Psychic Frog', 0.4], ['Other Shops', 0.4], ['Eldrazi', 0.3], ['Grixis Lurrus Control', 0.3],
+    ['Oops! All Spells', 0.3], ['4c Psychic Frog', 0.2], ['Bant Nadu', 0.2], ['Stiflenought', 0.2], ['Lurrus Vault Key', 0.2],
+    ['Selesnya Initiative', 0.2], ['Blue Tempo', 0.2], ['RUG Control', 0.2],
+  ] },
+  { id: 'other', name: 'Outro formato', list: [] },
+].map(f => ({ ...f, list: f.list.map(([name, pct]) => ({ name, pct })) }));

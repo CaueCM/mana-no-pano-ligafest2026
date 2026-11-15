@@ -12,6 +12,7 @@ const FIREBASE_CONFIG = {
   storageBucket: 'mana-no-pano.firebasestorage.app',
   messagingSenderId: '42076017399',
   appId: '1:42076017399:web:ff1e2f1dbc2d9c504779f2',
+  measurementId: 'G-622FYVNXWD',
 };
 // App Check (reCAPTCHA Enterprise): o banco só aceita chamadas vindas dos domínios oficiais do site
 const RECAPTCHA_SITE_KEY = '6LfwpCAuAAAAAGzcV_JkGycNBYWBoC27ZbWEFmAO';
@@ -32,7 +33,8 @@ const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
-let user = null, timer = null, syncMsg = '', syncErr = false;
+let user = null, timer = null, syncMsg = '', syncErr = false, loginClicked = false;
+window.cloudUserEmail = () => (user && user.email) || '';
 const ref = () => doc(db, 'users', user.uid);
 const G_ICON = '<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.1 5.5c4.2-3.9 7.2-9.6 7.2-17z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2.2 1.5-5 2.3-8.8 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
 
@@ -113,6 +115,8 @@ const loginError = e => {
   if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Não consegui entrar: ' + e.message);
 };
 window.cloudLogin = async () => {
+  loginClicked = true;
+  try { sessionStorage.setItem('sb.login', '1'); } catch (e) {} // sobrevive ao redirect
   try { await signInWithPopup(auth, provider); }
   catch (e) {
     if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') signInWithRedirect(auth, provider);
@@ -122,6 +126,7 @@ window.cloudLogin = async () => {
 getRedirectResult(auth).catch(loginError);
 
 window.cloudLogout = async () => {
+  track('logout');
   if (timer) await push();
   await signOut(auth);
   clearDevice(); // não deixa os decks da conta no aparelho depois de sair
@@ -139,6 +144,7 @@ window.cloudDeleteAccount = async () => {
       await reauthenticateWithPopup(user, provider); // o Google exige um login recente pra excluir a conta
       await deleteUser(auth.currentUser);
     }
+    track('account_delete');
     clearDevice();
     alert('Conta e dados excluídos.');
   } catch (e) {
@@ -149,6 +155,15 @@ window.cloudDeleteAccount = async () => {
 
 onAuthStateChanged(auth, async u => {
   user = u;
+  let viaRedirect = false;
+  try { viaRedirect = sessionStorage.getItem('sb.login') === '1'; sessionStorage.removeItem('sb.login'); } catch (e) {}
+  if (u && (loginClicked || viaRedirect)) {
+    // conta criada agora (primeiro login) = sign_up; senão, login
+    const created = Date.parse(u.metadata.creationTime), last = Date.parse(u.metadata.lastSignInTime);
+    track(Math.abs(last - created) < 10000 ? 'sign_up' : 'login', { method: 'google' });
+  }
+  loginClicked = false;
+  setUserProps({ logged_in: u ? 'yes' : 'no' });
   if (u) { setSync('carregando…'); await pull(true); }
   renderAuth();
 });
@@ -158,3 +173,30 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && user && !timer) pull(false);
 });
 window.addEventListener('beforeunload', () => { if (timer) push(); });
+
+/* ---------- Métricas (Google Analytics via Firebase) — só com consentimento ---------- */
+let gaReady = null, pendingProps = {};
+function setUserProps(p) { Object.assign(pendingProps, p); if (window.gaSetProps) window.gaSetProps(pendingProps); }
+async function startAnalytics() {
+  if (!FIREBASE_CONFIG.measurementId || !HOSTED.includes(location.hostname)) return;
+  window['ga-disable-' + FIREBASE_CONFIG.measurementId] = false;
+  gaReady = gaReady || (async () => {
+    const { initializeAnalytics, logEvent, setUserProperties } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-analytics.js`);
+    const ga = initializeAnalytics(app, { config: { send_page_view: false } });
+    return { track: (n, p) => logEvent(ga, n, p), props: p => setUserProperties(ga, p) };
+  })().catch(e => { console.error(e); gaReady = null; });
+  const fns = await gaReady;
+  if (!fns || getConsent() !== 'yes') return;
+  window.gaTrack = fns.track;
+  window.gaSetProps = fns.props;
+  fns.props(pendingProps);
+  for (const [n, p] of window.__tq.splice(0)) fns.track(n, p);
+}
+function stopAnalytics() {
+  if (FIREBASE_CONFIG.measurementId) window['ga-disable-' + FIREBASE_CONFIG.measurementId] = true;
+  window.gaTrack = () => {};
+  window.gaSetProps = null;
+  window.__tq.length = 0;
+}
+window.addEventListener('sb-consent', e => e.detail === 'yes' ? startAnalytics() : stopAnalytics());
+if (getConsent() === 'yes') startAnalytics(); else if (getConsent() === 'no') stopAnalytics();

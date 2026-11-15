@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Monte e imprima seu guia de sideboard de Magic: cole a lista, escolha os arquétipos do meta Pauper e marque o que entra e sai.">
+<meta name="description" content="Monte e imprima seu guia de sideboard de Magic: cole a lista, escolha os arquétipos do meta (Standard, Modern, Pioneer, Pauper, Legacy, Vintage) e marque o que entra e sai.">
 <title>Side Builder — Mana no Pano</title>
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -77,6 +77,7 @@
   .small { font-size: 12.5px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .grow { flex: 1; min-width: 0; }
+  .namefield { flex: 1 1 220px; }
   button {
     padding: 9px 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.2);
     background: var(--card-bg); color: var(--ink); cursor: pointer; white-space: nowrap;
@@ -172,6 +173,29 @@
   .opps input { width: 220px; padding: 6px 10px; box-shadow: none; }
   .mu-foot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
 
+  /* Revisão depois de trocar a lista */
+  .warn-txt { color: var(--gold); }
+  .diff { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 10px; font: 600 12px 'Inter'; }
+  .diff .add { color: var(--green); }
+  .diff .rem { color: var(--red); }
+  .diff small { color: var(--muted); font-weight: 500; }
+  .diff-note { margin-top: 6px; font: 700 12px 'Inter'; color: var(--gold); }
+  .banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #fbf1dc; border: 1px solid var(--gold); border-left-width: 4px; }
+  .banner span { font: 600 13px 'Inter'; color: var(--body-ink); }
+  .mu.review { border-color: var(--gold); border-left: 4px solid var(--gold); }
+  .reviewbox { background: #fbf1dc; border: 1px dashed var(--gold); border-radius: 3px; padding: 10px 12px; margin-bottom: 14px; font: 500 13px 'Inter'; color: var(--body-ink); }
+  .reviewbox ul { margin: 6px 0; padding-left: 18px; }
+  select.inline { width: auto; padding: 8px 10px; }
+
+  /* Feedback e consentimento */
+  .modal { position: fixed; inset: 0; background: rgba(26,26,26,.6); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal .card { width: 100%; max-width: 480px; margin: 0; }
+  .modal h2 { margin-top: 0; }
+  .modal textarea { min-height: 120px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  #consent { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 40; max-width: 640px; margin: 0 auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  #consent span { font: 500 12.5px 'Inter'; color: var(--body-ink); flex: 1; min-width: 220px; }
+
   footer.site { text-align: center; color: var(--muted); font: 500 11px 'Inter'; padding: 32px 24px 0; }
   footer.site a { color: inherit; }
 
@@ -200,14 +224,19 @@
   .sheet .plist b { display: block; break-after: avoid; margin-top: 1mm; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 11pt; letter-spacing: .03em; color: var(--red); }
   .sheet .plist b:first-child { margin-top: 0; }
   .sheet .plist div { break-inside: avoid; }
-  .sheet .mus { columns: 2; column-gap: 5mm; }
-  .sheet .pmu { break-inside: avoid; border: 1px solid #bbb; border-radius: 1mm; padding: 2mm 3mm; margin-bottom: 3mm; }
+  /* Cada side é um bloco inline-block: o navegador nunca parte um bloco desses entre duas páginas */
+  .sheet .mus { font-size: 0; }
+  .sheet .pmu { display: inline-block; vertical-align: top; width: calc(50% - 2.5mm); font-size: 9.5pt; break-inside: avoid; page-break-inside: avoid;
+    border: 1px solid #bbb; border-radius: 1mm; padding: 2mm 3mm; margin-bottom: 3mm; }
+  .sheet .pmu:nth-child(odd) { margin-right: 5mm; }
+  .sheet .pmu .rv { font: 800 6.5pt 'JetBrains Mono', monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); border: 1px solid var(--gold); border-radius: 1mm; padding: 0 1mm; vertical-align: middle; }
+  .sheet .none { font-size: 9.5pt; }
   .sheet .pmu h3 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 13pt; letter-spacing: .03em; margin: 0 0 1mm; }
   .sheet .io { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
   .sheet .io .lbl { font: 800 7pt 'JetBrains Mono', monospace; letter-spacing: .04em; }
   .sheet .io .in .lbl { color: var(--green); }
   .sheet .io .out .lbl { color: var(--red); }
-  .sheet .io div div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet .io div div { overflow-wrap: anywhere; }
   .sheet .note { margin-top: 1.2mm; padding-top: 1.2mm; border-top: 1px dashed #ccc; font-style: italic; color: var(--body-ink); font-size: 8.5pt; white-space: pre-wrap; }
   .sheet .none { color: #999; }
 
@@ -217,13 +246,16 @@
     .wordmark { font-size: 24px; }
   }
 
-  @page { size: A4; margin: 0; }
+  /* A margem fica na página (e não no padding da folha) pra valer em todas as páginas, não só na primeira */
+  @page { size: A4; margin: 10mm; }
   @media print {
     body { background: #fff; padding: 0; }
     body > *:not(#preview) { display: none !important; }
     #preview { position: static; background: none; padding: 0; overflow: visible; }
     #preview .bar { display: none; }
-    .sheet { box-shadow: none; width: auto; min-height: 0; margin: 0; }
+    .sheet { box-shadow: none; width: auto; min-height: 0; margin: 0; padding: 0; }
+    .sheet .shead, .sheet .plist { break-inside: avoid; }
+    .sheet .pmu .rv { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .sheet .shead img { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
@@ -267,9 +299,13 @@
     <h2 id="form-title">Novo deck</h2>
     <div class="card">
       <div class="row" style="margin-bottom:10px; align-items:flex-end">
-        <div class="grow">
+        <div class="grow namefield">
           <label class="field" for="f-name">Nome do deck</label>
           <input type="text" id="f-name" placeholder="ex.: Naya Ramp">
+        </div>
+        <div>
+          <label class="field" for="f-format">Formato</label>
+          <select id="f-format" class="inline"></select>
         </div>
         <div>
           <label class="field" for="f-date">Data</label>
@@ -286,8 +322,10 @@ Sideboard
 1 Ancient Grudge
 3 Breath Weapon"></textarea>
       <div id="f-preview" class="small muted" style="margin-top:8px"></div>
+      <div id="f-edit-hint" class="small muted hidden" style="margin-top:10px">Os sides já montados continuam valendo: o que mudar na lista fica marcado pra você revisar. Escolha se a mudança vale <b>nesta versão</b> ou se cria uma <b>cópia nova</b> (a versão atual fica guardada como está).</div>
       <div class="row" style="margin-top:12px">
-        <button class="primary" data-act="form-save">Salvar</button>
+        <button class="primary" data-act="form-save" id="form-save">Salvar</button>
+        <button data-act="form-save-copy" id="form-save-copy" class="hidden">Salvar como nova cópia</button>
         <button data-act="form-cancel">Cancelar</button>
       </div>
     </div>
@@ -304,9 +342,13 @@ Sideboard
     </div>
     <div class="card">
       <div class="row" style="align-items:flex-end">
-        <div class="grow">
+        <div class="grow namefield">
           <label class="field" for="d-name">Deck</label>
           <input type="text" id="d-name">
+        </div>
+        <div>
+          <label class="field" for="d-format">Formato</label>
+          <select id="d-format" class="inline"></select>
         </div>
         <div>
           <label class="field" for="d-date">Data</label>
@@ -320,9 +362,10 @@ Sideboard
     </div>
 
     <h2>Partidas</h2>
+    <div class="card banner hidden" id="review-banner"></div>
     <div class="card">
       <div class="row" style="margin-bottom:8px; align-items:baseline">
-        <label class="field grow" style="margin:0">Escolha um ou mais arquétipos pra montar um side · meta Pauper (MTGGoldfish, out/2026)</label>
+        <label class="field grow" style="margin:0" id="meta-label"></label>
         <span class="coverage" id="coverage"></span>
       </div>
       <div class="chips" id="meta-chips"></div>
@@ -341,7 +384,7 @@ Sideboard
   </section>
 </main>
 
-<footer class="site">Mana no Pano · <a href="privacidade.html">Privacidade</a><span id="delete-wrap" class="hidden"> · <a href="#" data-act="delete-account">Excluir minha conta e dados</a></span></footer>
+<footer class="site">Mana no Pano · <a href="#" data-act="feedback-open">Enviar feedback</a> · <a href="privacidade.html">Privacidade</a> · <a href="#" data-act="consent-open">Métricas de uso</a><span id="delete-wrap" class="hidden"> · <a href="#" data-act="delete-account">Excluir minha conta e dados</a></span></footer>
 
 <!-- Pré-visualização A4 -->
 <div id="preview" class="hidden">
@@ -355,6 +398,39 @@ Sideboard
   <div class="sheet" id="sheet"></div>
 </div>
 
+<!-- Feedback -->
+<div id="feedback" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+  <div class="card">
+    <h2 id="fb-title">Enviar feedback</h2>
+    <p class="small muted" style="margin-top:-4px">Sugestão, problema ou elogio: chega direto no e-mail do Mana no Pano.</p>
+    <label class="field" for="fb-type">Tipo</label>
+    <select id="fb-type" style="margin-bottom:10px">
+      <option value="sugestao">Sugestão</option>
+      <option value="problema">Problema / bug</option>
+      <option value="elogio">Elogio</option>
+      <option value="outro">Outro</option>
+    </select>
+    <label class="field" for="fb-msg">Mensagem</label>
+    <textarea id="fb-msg" maxlength="5000" placeholder="Conta pra gente…"></textarea>
+    <label class="field" for="fb-email" style="margin-top:10px">Seu e-mail (opcional, se quiser resposta)</label>
+    <input type="text" id="fb-email" inputmode="email" autocomplete="email" maxlength="200">
+    <input type="text" id="fb-hp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="row" style="margin-top:12px">
+      <button class="primary" data-act="feedback-send" id="fb-send">Enviar</button>
+      <button data-act="feedback-close">Fechar</button>
+      <span class="small muted grow" id="fb-status" aria-live="polite"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Consentimento de métricas -->
+<div id="consent" class="card hidden" role="region" aria-label="Métricas de uso">
+  <span>Podemos usar métricas anônimas de uso (Google Analytics) pra melhorar o Side Builder? Seus decks não entram nas métricas. <a href="privacidade.html">Saiba mais</a></span>
+  <button data-act="consent-no">Não</button>
+  <button class="primary" data-act="consent-yes">Pode usar</button>
+</div>
+
+<script src="meta.js"></script>
 <script src="app.js"></script>
 <script type="module" src="cloud.js"></script>
 </body>
