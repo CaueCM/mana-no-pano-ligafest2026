@@ -685,7 +685,7 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { $('preview').classList.add('hidden'); $('feedback').classList.add('hidden'); } });
 
 /* ---------- Feedback (vai por e-mail via Google Apps Script) ---------- */
-const FEEDBACK_URL = '';
+const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycby7VyHOTl-Db7Whdd5_1aRTjTEdoeK-WhBc6PItMXroU5Pyods_XhB51X2k0wOpDVtN/exec';
 function openFeedback() {
   $('fb-msg').value = ''; $('fb-status').textContent = ''; $('fb-send').disabled = false;
   if (!$('fb-email').value && window.cloudUserEmail) $('fb-email').value = window.cloudUserEmail();
