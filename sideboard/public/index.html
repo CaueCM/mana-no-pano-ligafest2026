@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Monte e imprima seu guia de sideboard de Magic: cole a lista, escolha os arquétipos do meta Pauper e marque o que entra e sai.">
+<title>Side Builder — Mana no Pano</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ece0c4;
+    --header-bg: #f3ead6;
+    --card-bg: #ffffff;
+    --ink: #1a1a1a;
+    --muted: #7a6a4f;
+    --body-ink: #3a3226;
+    --red: #c0392b;
+    --red-dark: #8f2a1e;
+    --green: #2f6f4f;
+    --gold: #b7791f;
+    --border-soft: rgba(0,0,0,.12);
+    --border-hair: rgba(0,0,0,.08);
+    --shadow: 1px 2px 0 rgba(0,0,0,.07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.45;
+    padding-bottom: 60px;
+  }
+  a { color: var(--red); }
+  ::selection { background: var(--red); color: #fff; }
+  .display { font-family: 'Bebas Neue', sans-serif; font-weight: 400; letter-spacing: .03em; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* HEADER */
+  header.site {
+    background: var(--header-bg);
+    border-bottom: 2px dashed rgba(0,0,0,.22);
+  }
+  .header-inner { max-width: 980px; margin: 0 auto; padding: 20px 24px 18px; }
+  .header-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+  .brand img { width: 38px; height: 38px; border-radius: 50%; background: var(--ink); padding: 7px; display: block; }
+  .wordmark { font-size: 28px; letter-spacing: .02em; line-height: 1; }
+  .tagline { font: 600 10.5px 'JetBrains Mono', monospace; color: var(--muted); margin-top: 3px; letter-spacing: .03em; }
+  .stamp {
+    background: var(--red); color: #fff; font: 800 11px 'JetBrains Mono', monospace;
+    padding: 6px 12px; border-radius: 3px; transform: rotate(3deg);
+    box-shadow: 1px 2px 0 rgba(0,0,0,.2); white-space: nowrap;
+  }
+
+  /* Login */
+  .auth { display: flex; align-items: center; gap: 8px; }
+  .auth img { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); display: block; }
+  .auth .who { line-height: 1.15; }
+  .auth .uname { font: 700 12.5px 'Inter'; }
+  .auth .sync { font: 600 10px 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: .03em; }
+  .auth .sync.err { color: var(--red); }
+  button.google { display: inline-flex; align-items: center; gap: 8px; text-transform: none; font: 700 13px 'Inter'; letter-spacing: 0; }
+  button.google svg { width: 16px; height: 16px; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 28px 24px 0; }
+  h2 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; color: var(--red); letter-spacing: .04em; margin: 28px 0 12px; }
+  h2:first-child { margin-top: 0; }
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border-soft); border-radius: 3px;
+    padding: 16px 18px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+  button {
+    padding: 9px 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.2);
+    background: var(--card-bg); color: var(--ink); cursor: pointer; white-space: nowrap;
+    font: 800 11px 'JetBrains Mono', monospace; letter-spacing: .04em; text-transform: uppercase;
+    box-shadow: var(--shadow);
+  }
+  button:hover { border-color: var(--ink); }
+  button.primary { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 1px 2px 0 rgba(0,0,0,.2); }
+  button.primary:hover { background: var(--red-dark); border-color: var(--red-dark); }
+  button.danger { color: var(--red); }
+  button.ghost { background: transparent; box-shadow: none; border-color: transparent; }
+  button.ghost:hover { border-color: rgba(0,0,0,.2); }
+  button.icon { padding: 5px 9px; font-size: 13px; }
+  button:disabled { opacity: .3; cursor: default; }
+  input[type=text], input[type=date], textarea, select {
+    padding: 10px 12px; border-radius: 3px; border: 1px solid var(--border-soft);
+    background: var(--card-bg); color: var(--ink); font: 500 13px 'Inter'; width: 100%;
+    box-shadow: var(--shadow);
+  }
+  input::placeholder, textarea::placeholder { color: #a8987a; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--red); outline-offset: -1px; }
+  input[type=date] { width: auto; }
+  textarea { resize: vertical; }
+  textarea.list { min-height: 260px; font: 500 12.5px/1.6 'JetBrains Mono', monospace; }
+  label.field { display: block; font: 700 10.5px 'JetBrains Mono', monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .hidden { display: none !important; }
+  summary { font: 700 11px 'JetBrains Mono', monospace; letter-spacing: .03em; }
+
+  /* Biblioteca */
+  .deckitem { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .deckitem .info { flex: 1; min-width: 180px; }
+  .deckitem .name { font-family: 'Bebas Neue', sans-serif; font-size: 21px; letter-spacing: .03em; line-height: 1.1; }
+  .deckitem .meta { font: 600 11px 'JetBrains Mono', monospace; color: var(--muted); margin-top: 2px; }
+  .empty { text-align: center; padding: 30px 16px; color: var(--muted); font-style: italic; }
+
+  /* Lista do deck */
+  .listcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .listcols h3 { margin: 0 0 6px; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 16px; letter-spacing: .03em; border-bottom: 1px solid var(--border-hair); padding-bottom: 6px; }
+  .listcols ul { margin: 0; padding: 0; list-style: none; font: 500 12.5px/1.8 'Inter'; color: var(--body-ink); }
+  .listcols .q { display: inline-block; width: 22px; font: 700 11px 'JetBrains Mono', monospace; color: var(--muted); }
+
+  /* Partidas */
+  .mu { padding: 0; overflow: hidden; }
+  .mu-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; }
+  .mu-head .title { flex: 1; min-width: 0; font-family: 'Bebas Neue', sans-serif; font-size: 19px; letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font: 800 10px 'JetBrains Mono', monospace; letter-spacing: .04em; padding: 4px 8px; border-radius: 3px; white-space: nowrap; text-transform: uppercase; }
+  .badge.ok { background: var(--green); color: #fff; }
+  .badge.draft { color: var(--muted); border: 1px solid rgba(0,0,0,.2); }
+  .badge.warn { background: var(--gold); color: #fff; }
+  .delta { font: 700 12px 'JetBrains Mono', monospace; white-space: nowrap; color: var(--muted); }
+  .delta .in { color: var(--green); }
+  .delta .out { color: var(--red); }
+  .mu-body { border-top: 1px dashed rgba(0,0,0,.18); padding: 16px; }
+  .pickcols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px; }
+  @media (max-width: 680px) { .pickcols { grid-template-columns: 1fr; } }
+  .pick h4 { margin: 0 0 6px; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 16px; letter-spacing: .04em; display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-hair); padding-bottom: 6px; }
+  .pick.side h4 { color: var(--green); }
+  .pick.main h4 { color: var(--red); }
+  .pickrow {
+    display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 3px;
+    font: 500 13px 'Inter'; color: var(--body-ink); user-select: none;
+  }
+  .pickrow .nm { flex: 1; min-width: 0; cursor: pointer; }
+  .pickrow .have { width: 22px; text-align: right; font: 700 11px 'JetBrains Mono', monospace; color: var(--muted); }
+  .pickrow .cnt { width: 24px; text-align: center; font: 800 13px 'JetBrains Mono', monospace; }
+  .pickrow button { padding: 4px 0; width: 32px; font-size: 12px; line-height: 1; box-shadow: none; }
+  .pick.side .pickrow.on { background: #eef6f3; color: var(--green); font-weight: 700; }
+  .pick.main .pickrow.on { background: #fdf3f1; color: var(--red); font-weight: 700; }
+  .pick.side button.go { color: var(--green); }
+  .pick.main button.go { color: var(--red); }
+  .orphan { color: var(--gold); font: 600 12px 'Inter'; margin-top: 10px; }
+  /* Seletor de arquétipos */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  button.chip {
+    font: 600 12.5px 'Inter'; text-transform: none; letter-spacing: 0; padding: 6px 10px;
+    box-shadow: none; color: var(--body-ink);
+  }
+  button.chip .pct { font: 700 10px 'JetBrains Mono', monospace; color: var(--muted); margin-left: 5px; }
+  button.chip.used { border-style: dashed; color: var(--muted); }
+  button.chip.used::before { content: '✓ '; color: var(--green); font-weight: 800; }
+  button.chip.sel { background: var(--ink); border-color: var(--ink); border-style: solid; color: #fff; }
+  button.chip.sel .pct { color: #d8cbb0; }
+  button.chip.sel::before { content: '+ '; color: #fff; }
+  .coverage { font: 700 11px 'JetBrains Mono', monospace; color: var(--green); white-space: nowrap; }
+  .opps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .opp {
+    display: inline-flex; align-items: center; gap: 4px; background: var(--header-bg);
+    border: 1px solid var(--border-soft); border-radius: 3px; padding: 3px 4px 3px 9px; font: 600 12.5px 'Inter';
+  }
+  .opp .pct { font: 700 10px 'JetBrains Mono', monospace; color: var(--muted); }
+  .opp button { padding: 2px 6px; border: none; box-shadow: none; background: transparent; color: var(--muted); font-size: 12px; }
+  .opp button:hover { color: var(--red); }
+  .opps input { width: 220px; padding: 6px 10px; box-shadow: none; }
+  .mu-foot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+
+  footer.site { text-align: center; color: var(--muted); font: 500 11px 'Inter'; padding: 32px 24px 0; }
+  footer.site a { color: inherit; }
+
+  /* Pré-visualização / impressão */
+  #preview {
+    position: fixed; inset: 0; background: rgba(26,26,26,.7); z-index: 50;
+    overflow: auto; padding: 16px;
+  }
+  #preview .bar {
+    position: sticky; top: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    max-width: 210mm; margin: 0 auto 12px; background: var(--header-bg); padding: 10px 12px;
+    border-radius: 3px; border: 1px solid var(--border-soft); z-index: 2;
+  }
+  #preview .bar strong { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 19px; letter-spacing: .03em; }
+  #preview .bar label { font: 600 12px 'Inter'; display: flex; gap: 6px; align-items: center; }
+  .sheet {
+    background: #fff; color: var(--ink); width: 210mm; max-width: 100%; min-height: 297mm;
+    margin: 0 auto; padding: 10mm; box-shadow: 0 4px 30px rgba(0,0,0,.4);
+    font: 500 9.5pt/1.3 'Inter', sans-serif;
+  }
+  .sheet .shead { display: flex; align-items: center; gap: 3mm; border-bottom: 1.5px dashed rgba(0,0,0,.3); padding-bottom: 3mm; margin-bottom: 4mm; }
+  .sheet .shead img { width: 9mm; height: 9mm; border-radius: 50%; background: var(--ink); padding: 1.6mm; }
+  .sheet h1 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22pt; letter-spacing: .03em; line-height: 1; margin: 0; }
+  .sheet .sub { font: 600 7.5pt 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: .03em; margin-top: 1mm; text-transform: uppercase; }
+  .sheet .plist { columns: 3; column-gap: 6mm; font-size: 8.5pt; border: 1px solid #ccc; border-radius: 1mm; padding: 2.5mm 3mm; margin-bottom: 4mm; }
+  .sheet .plist b { display: block; break-after: avoid; margin-top: 1mm; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 11pt; letter-spacing: .03em; color: var(--red); }
+  .sheet .plist b:first-child { margin-top: 0; }
+  .sheet .plist div { break-inside: avoid; }
+  .sheet .mus { columns: 2; column-gap: 5mm; }
+  .sheet .pmu { break-inside: avoid; border: 1px solid #bbb; border-radius: 1mm; padding: 2mm 3mm; margin-bottom: 3mm; }
+  .sheet .pmu h3 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 13pt; letter-spacing: .03em; margin: 0 0 1mm; }
+  .sheet .io { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  .sheet .io .lbl { font: 800 7pt 'JetBrains Mono', monospace; letter-spacing: .04em; }
+  .sheet .io .in .lbl { color: var(--green); }
+  .sheet .io .out .lbl { color: var(--red); }
+  .sheet .io div div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet .note { margin-top: 1.2mm; padding-top: 1.2mm; border-top: 1px dashed #ccc; font-style: italic; color: var(--body-ink); font-size: 8.5pt; white-space: pre-wrap; }
+  .sheet .none { color: #999; }
+
+  @media (max-width: 600px) {
+    .header-inner { padding: 16px 16px 14px; }
+    main { padding: 20px 16px 0; }
+    .wordmark { font-size: 24px; }
+  }
+
+  @page { size: A4; margin: 0; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    body > *:not(#preview) { display: none !important; }
+    #preview { position: static; background: none; padding: 0; overflow: visible; }
+    #preview .bar { display: none; }
+    .sheet { box-shadow: none; width: auto; min-height: 0; margin: 0; }
+    .sheet .shead img { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="header-inner">
+    <div class="header-row">
+      <a class="brand" href="/">
+        <img src="assets/logo.png" alt="Mana no Pano">
+        <div>
+          <div class="wordmark display">MANA NO PANO</div>
+          <div class="tagline">SIDE BUILDER — MONTE SEU CADERNO DE SIDEBOARD</div>
+        </div>
+      </a>
+      <div class="auth hidden" id="auth"></div>
+      <div class="stamp" id="stamp">SIDE BUILDER</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Biblioteca -->
+  <section id="v-library">
+    <div class="row" style="margin-bottom:12px">
+      <h2 class="grow" style="margin:4px 0">Meus decks</h2>
+      <button class="primary" data-act="new-deck">+ Novo deck</button>
+    </div>
+    <div id="deck-list"></div>
+    <div class="row small" style="margin-top:20px">
+      <span class="muted grow" id="storage-hint">Tudo fica salvo neste navegador. Exporte um backup pra levar pra outro aparelho.</span>
+      <button data-act="export">Exportar backup</button>
+      <button data-act="import">Importar backup</button>
+      <input type="file" id="import-file" accept=".json,application/json" class="hidden">
+    </div>
+  </section>
+
+  <!-- Novo deck / editar lista -->
+  <section id="v-form" class="hidden">
+    <h2 id="form-title">Novo deck</h2>
+    <div class="card">
+      <div class="row" style="margin-bottom:10px; align-items:flex-end">
+        <div class="grow">
+          <label class="field" for="f-name">Nome do deck</label>
+          <input type="text" id="f-name" placeholder="ex.: Naya Ramp">
+        </div>
+        <div>
+          <label class="field" for="f-date">Data</label>
+          <input type="date" id="f-date">
+        </div>
+      </div>
+      <label class="field" for="f-list">Lista (formato MTGO, Arena, Moxfield, LigaMagic… sideboard depois de uma linha em branco ou de "Sideboard")</label>
+      <textarea id="f-list" class="list" placeholder="4 Arbor Elf
+4 Avenging Hunter
+...
+13 Forest
+
+Sideboard
+1 Ancient Grudge
+3 Breath Weapon"></textarea>
+      <div id="f-preview" class="small muted" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" data-act="form-save">Salvar</button>
+        <button data-act="form-cancel">Cancelar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Deck -->
+  <section id="v-deck" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <button class="ghost" data-act="go-library">← Decks</button>
+      <span class="grow"></span>
+      <button data-act="edit-list">Editar lista</button>
+      <button data-act="dup-current">Duplicar</button>
+      <button class="primary" data-act="print">Gerar versão pra imprimir</button>
+    </div>
+    <div class="card">
+      <div class="row" style="align-items:flex-end">
+        <div class="grow">
+          <label class="field" for="d-name">Deck</label>
+          <input type="text" id="d-name">
+        </div>
+        <div>
+          <label class="field" for="d-date">Data</label>
+          <input type="date" id="d-date">
+        </div>
+      </div>
+      <details style="margin-top:12px">
+        <summary class="small muted" id="d-summary" style="cursor:pointer; color:var(--muted)"></summary>
+        <div class="listcols" id="d-list" style="margin-top:10px"></div>
+      </details>
+    </div>
+
+    <h2>Partidas</h2>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px; align-items:baseline">
+        <label class="field grow" style="margin:0">Escolha um ou mais arquétipos pra montar um side · meta Pauper (MTGGoldfish, out/2026)</label>
+        <span class="coverage" id="coverage"></span>
+      </div>
+      <div class="chips" id="meta-chips"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="ghost" data-act="toggle-all-meta" id="toggle-all-meta">Mostrar todos</button>
+        <input type="text" id="mu-new" class="grow" placeholder="Outro arquétipo… (Enter pra incluir)" style="width:auto">
+      </div>
+      <div class="row" style="margin-top:12px; border-top:1px dashed rgba(0,0,0,.18); padding-top:12px">
+        <span class="grow small" id="sel-summary"></span>
+        <button data-act="clear-sel" id="clear-sel">Limpar</button>
+        <button class="primary" data-act="add-mu" id="add-mu">Criar side</button>
+      </div>
+    </div>
+    <datalist id="meta-dl"></datalist>
+    <div id="mu-list"></div>
+  </section>
+</main>
+
+<footer class="site">Mana no Pano · <a href="privacidade.html">Privacidade</a><span id="delete-wrap" class="hidden"> · <a href="#" data-act="delete-account">Excluir minha conta e dados</a></span></footer>
+
+<!-- Pré-visualização A4 -->
+<div id="preview" class="hidden">
+  <div class="bar">
+    <strong class="grow">Pré-visualização A4</strong>
+    <label><input type="checkbox" id="p-list" checked> Incluir lista</label>
+    <label><input type="checkbox" id="p-drafts"> Incluir rascunhos</label>
+    <button class="primary" data-act="do-print">Imprimir</button>
+    <button data-act="close-preview">Fechar</button>
+  </div>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script src="app.js"></script>
+<script type="module" src="cloud.js"></script>
+</body>
+</html>
