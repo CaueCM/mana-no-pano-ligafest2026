@@ -312,6 +312,12 @@
           <input type="date" id="f-date">
         </div>
       </div>
+      <label class="field" for="f-link">Importar do Archidekt (opcional)</label>
+      <div class="row" style="margin-bottom:12px">
+        <input type="text" id="f-link" class="grow" placeholder="Cole o link do deck: archidekt.com/decks/123456/…" style="width:auto" inputmode="url" autocomplete="off">
+        <button data-act="import-link" id="import-link">Importar</button>
+      </div>
+      <div id="f-link-status" class="small" style="margin:-6px 0 12px" aria-live="polite"></div>
       <label class="field" for="f-list">Lista (formato MTGO, Arena, Moxfield, LigaMagic… sideboard depois de uma linha em branco ou de "Sideboard")</label>
       <textarea id="f-list" class="list" placeholder="4 Arbor Elf
 4 Avenging Hunter

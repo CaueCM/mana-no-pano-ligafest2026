@@ -164,6 +164,7 @@ function openForm(mode) {
   $('f-date').value = d ? d.date : today();
   $('f-format').innerHTML = fmtOptions(d ? d.format : lastFormat());
   $('f-list').value = d ? listToText(d) : '';
+  $('f-link').value = ''; $('f-link-status').innerHTML = '';
   $('form-save').textContent = d ? 'Salvar nesta versão' : 'Salvar';
   $('form-save-copy').classList.toggle('hidden', !d);
   $('f-edit-hint').classList.toggle('hidden', !(d && d.matchups.length));
@@ -504,6 +505,7 @@ document.addEventListener('click', ev => {
     case 'new-deck': openForm('new'); break;
     case 'form-save': saveForm(false); break;
     case 'form-save-copy': saveForm(true); break;
+    case 'import-link': importLink(); break;
     case 'form-cancel': formMode === 'edit' ? openDeck(currentId) : (renderLibrary(), show('library')); break;
     case 'open': openDeck(id); break;
     case 'dup': duplicateDeck(id); break;
@@ -628,7 +630,13 @@ document.addEventListener('click', ev => {
 
 document.addEventListener('input', ev => {
   const t = ev.target;
-  if (t.id === 'f-list') return updateFormPreview();
+  if (t.id === 'f-list') {
+    // Colou um link de deck em vez da lista
+    const v = t.value.trim();
+    if (/^\S+$/.test(v) && /archidekt\.com\/decks\/\d+/i.test(v)) { $('f-link').value = v; t.value = ''; importLink(); }
+    else if (/^\S+$/.test(v) && /moxfield\.com\/decks\//i.test(v)) { t.value = ''; linkStatus(MOXFIELD_HINT, true); }
+    return updateFormPreview();
+  }
   if (t.id === 'd-name') { deck().name = t.value; return save(); }
   if (t.id === 'd-date') { deck().date = t.value; return save(); }
   const f = t.dataset.field;
@@ -683,6 +691,41 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.field === 'add-opp' && ev.target.value.trim()) addOpp(ev.target);
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { $('preview').classList.add('hidden'); $('feedback').classList.add('hidden'); } });
+
+/* ---------- Importar deck por link (Archidekt, via o mesmo Apps Script do feedback) ---------- */
+const MOXFIELD_HINT = 'O Moxfield não permite importar pelo link. No Moxfield, clique em <b>Export</b> → <b>Copy for MTGO</b> (ou Arena) e cole a lista aqui embaixo.';
+// Formatos do Archidekt (campo deckFormat) → formatos do Side Builder
+const ARCHIDEKT_FORMATS = { 1: 'standard', 2: 'modern', 4: 'legacy', 5: 'vintage', 6: 'pauper', 15: 'pioneer' };
+function linkStatus(html, warn) { $('f-link-status').innerHTML = html; $('f-link-status').style.color = warn ? 'var(--red)' : 'var(--green)'; }
+async function importLink() {
+  const url = $('f-link').value.trim();
+  if (!url) { $('f-link').focus(); return; }
+  if (/moxfield\.com/i.test(url)) { linkStatus(MOXFIELD_HINT, true); track('deck_import_link', { source: 'moxfield', result: 'unsupported' }); return; }
+  const m = url.match(/archidekt\.com\/(?:api\/)?decks\/(\d+)/i);
+  if (!m) { linkStatus('Não reconheci o link. Use o endereço do deck no Archidekt, tipo archidekt.com/decks/123456/nome.', true); return; }
+  $('import-link').disabled = true;
+  linkStatus('<span class="muted">Buscando o deck no Archidekt…</span>');
+  try {
+    const r = await fetch(FEEDBACK_URL + '?archidekt=' + m[1]);
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    if (!d.main || !d.main.length) throw new Error('o deck está vazio');
+    const lines = arr => arr.map(([q, n]) => `${q} ${n}`).join('\n');
+    $('f-list').value = lines(d.main) + (d.side.length ? '\n\nSideboard\n' + lines(d.side) : '');
+    if (!$('f-name').value.trim() && d.name) $('f-name').value = d.name;
+    const fmt = ARCHIDEKT_FORMATS[d.format];
+    if (fmt && formMode !== 'edit') $('f-format').value = fmt;
+    updateFormPreview();
+    linkStatus(`✓ Importado: <b>${esc(d.name || 'deck')}</b>. Confira a lista e clique em Salvar.`);
+    track('deck_import_link', { source: 'archidekt', result: 'ok', format: fmt || 'other' });
+  } catch (e) {
+    linkStatus(`Não consegui importar: ${esc(e.message)}. Se o deck for privado, deixe ele público no Archidekt ou cole a lista exportada.`, true);
+    track('deck_import_link', { source: 'archidekt', result: 'error' });
+  } finally {
+    $('import-link').disabled = false;
+  }
+}
+$('f-link').addEventListener('keydown', ev => { if (ev.key === 'Enter') importLink(); });
 
 /* ---------- Feedback (vai por e-mail via Google Apps Script) ---------- */
 const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycby7VyHOTl-Db7Whdd5_1aRTjTEdoeK-WhBc6PItMXroU5Pyods_XhB51X2k0wOpDVtN/exec';
