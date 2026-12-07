@@ -8,23 +8,33 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f2f2f3">
+<script src="theme.js"></script>
 <style>
-  :root { --bg: #ece0c4; --card-bg: #ffffff; --ink: #1a1a1a; --muted: #7a6a4f; --body-ink: #3a3226; --red: #c0392b; }
+  :root { color-scheme: light; --bg: #f2f2f3; --blob1: #d4d4d8; --blob2: #e4e4e7; --blob3: #a1a1aa; --ink: #18181b; --body-ink: #3f3f46; --muted: #6b6b73; --glass: rgba(255,255,255,.7); --glass-border: rgba(255,255,255,.95); --shadow: 0 8px 24px rgba(24,24,27,.07); }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #0e0e10; --blob1: #2a2a2e; --blob2: #3a3a40; --blob3: #1f1f23; --ink: #f4f4f5; --body-ink: #d4d4d8; --muted: #a1a1aa; --glass: rgba(255,255,255,.06); --glass-border: rgba(255,255,255,.1); --shadow: none; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter', sans-serif; padding: 32px 16px 80px; }
-  a { color: var(--red); }
-  main { max-width: 760px; margin: 0 auto; background: var(--card-bg); border-radius: 3px; padding: 32px 28px; box-shadow: 1px 2px 0 rgba(0,0,0,.12); }
-  h1 { font: 400 44px/1 'Bebas Neue', sans-serif; letter-spacing: .02em; margin: 0 0 6px; }
-  h2 { font: 400 26px/1.1 'Bebas Neue', sans-serif; letter-spacing: .02em; margin: 28px 0 8px; }
-  .meta { font: 600 11px 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: .03em; }
-  p, li { color: var(--body-ink); line-height: 1.6; }
-  .back { display: inline-block; margin-bottom: 18px; font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .03em; text-decoration: none; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 500 15px/1.6 'Plus Jakarta Sans', system-ui, sans-serif; padding: 24px 12px 80px; position: relative; -webkit-font-smoothing: antialiased; }
+  body::before { content: ''; position: fixed; inset: -10%; z-index: -1; pointer-events: none; filter: blur(20px);
+    background: radial-gradient(45% 35% at 8% 4%, var(--blob1) 0, transparent 70%), radial-gradient(40% 35% at 100% 28%, var(--blob2) 0, transparent 70%), radial-gradient(50% 40% at 30% 100%, var(--blob3) 0, transparent 70%); }
+  a { color: var(--ink); text-underline-offset: 3px; }
+  main { max-width: 760px; margin: 0 auto; background: var(--glass); border: 1px solid var(--glass-border); border-radius: 24px; padding: 28px 24px; box-shadow: var(--shadow); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+  h1 { font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 6px; }
+  h2 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin: 28px 0 8px; }
+  .meta { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .06em; }
+  p, li { color: var(--body-ink); }
+  .back { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: 13px; font-weight: 700; text-decoration: none; }
+  .back img { height: 28px; width: auto; }
+  .back .on-dark { display: none; }
+  :root[data-theme="dark"] .back .on-light { display: none; }
+  :root[data-theme="dark"] .back .on-dark { display: block; }
 </style>
 </head>
 <body>
 <main>
-  <a class="back" href="/">← VOLTAR AO SIDE BUILDER</a>
+  <a class="back" href="/"><img class="on-light" src="assets/logo-wordmark-dark.png" alt="Mana no Pano"><img class="on-dark" src="assets/logo-wordmark-light.png" alt="Mana no Pano"> ← Voltar ao Side Builder</a>
   <h1>Política de Privacidade</h1>
   <div class="meta">SIDE BUILDER · MANA NO PANO · ATUALIZADA EM 14 DE NOVEMBRO DE 2026</div>
 

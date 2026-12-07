@@ -474,7 +474,7 @@ function renderSheet() {
   };
   $('sheet').innerHTML = `
     <div class="shead">
-      <img src="assets/logo.png" alt="">
+      <img src="assets/logo-wordmark-dark.png" alt="Mana no Pano">
       <div>
         <h1>${esc(d.name)}</h1>
         <div class="sub">Mana no Pano · Guia de sideboard · ${fmtDate(d.date)} · ${mus.length} partida${mus.length === 1 ? '' : 's'}</div>
